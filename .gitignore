@@ -1,0 +1,7 @@
+unpackage/*
+!unpackage/res
+unpackage/res/*
+!unpackage/res/icons
+.DS_Store
+.hbuilderx/
+node_modules/
