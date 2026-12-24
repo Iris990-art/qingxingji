@@ -53,12 +53,14 @@
 	</view>
 </template>
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, onUnmounted } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import AgreementBar from '@/components/AgreementBar.vue'
 import StarLoader from '@/components/StarLoader.vue'
 import { useCountdown } from '@/common/useCountdown.js'
-import { isValidPhone, showToast, simulateLogin } from '@/common/auth.js'
+import { isValidPhone, showToast, saveSession} from '@/common/auth.js'
+import { sendSmsCode, verifySmsCode } from '@/common/authApi'
+
 const keys = [
 	{ type: 'digit', num: '1' },
 	{ type: 'digit', num: '2', letters: 'ABC' },
@@ -88,6 +90,8 @@ const sendText = computed(() => {
 	if (sent.value) return '重新发送'
 	return '发送验证码'
 })
+const sending = ref(false)
+
 onLoad((options) => {
 	try {
 		const info = uni.getSystemInfoSync()
@@ -110,14 +114,17 @@ onLoad((options) => {
 		focusField.value = ''
 	}
 })
+
 function editField(field) {
 	focusField.value = field
 	keypadVisible.value = true
 }
+
 function hideKeypad() {
 	keypadVisible.value = false
 	focusField.value = ''
 }
+
 function onKeyTap(k) {
 	if (k.type === 'digit') {
 		onKey(k.num)
@@ -125,6 +132,7 @@ function onKeyTap(k) {
 		onDelete()
 	}
 }
+
 function onKey(num) {
 	const field = focusField.value || 'phone'
 	focusField.value = field
@@ -139,6 +147,7 @@ function onKey(num) {
 		}
 	}
 }
+
 function onDelete() {
 	const field = focusField.value || 'phone'
 	focusField.value = field
@@ -148,7 +157,9 @@ function onDelete() {
 		code.value = code.value.slice(0, -1)
 	}
 }
-function onSend() {
+
+async function onSend() {
+	if (sending.value) return
 	if (!isValidPhone(phone.value)) {
 		focusField.value = 'phone'
 		keypadVisible.value = true
@@ -159,12 +170,24 @@ function onSend() {
 		showToast('验证码已发送，请稍后重试')
 		return
 	}
-	sent.value = true
-	start(60)
-	focusField.value = 'code'
-	keypadVisible.value = true
-	showToast('验证码已发送')
+	sending.value = true
+	try {
+		const data = await sendSmsCode(phone.value)
+		sent.value = true
+		start(data.cooldownSeconds || 60)
+		focusField.value = 'code'
+		keypadVisible.value = true
+		if (data.devCode) {
+			showToast(`开发验证码：${data.devCode}`)
+		} else {
+			showToast('验证码已发送')
+		}
+	} catch (error) {
+	} finally {
+		sending.value = false
+	}
 }
+
 async function onLogin() {
 	if (loggingIn.value) return
 	if (!isValidPhone(phone.value)) {
@@ -185,15 +208,39 @@ async function onLogin() {
 	}
 	uni.hideToast()
 	loggingIn.value = true
-	await simulateLogin(phone.value)
-	loggingIn.value = false
-	uni.showToast({
-		title: '登录成功',
-		icon: 'success',
-		duration: 1600
-	})
+	try {
+		const data = await verifySmsCode(
+			phone.value,
+			code.value,
+			'H5'
+		)
+		saveSession({
+			userId: data.userId,
+			phone: data.phone || phone.value,
+			token: data.token,
+			expiresAt: data.expiresAt,
+			refreshToken: data.refreshToken,
+			refreshExpiresAt: data.refreshExpiresAt
+		})
+		uni.showToast({
+			title: '登录成功',
+			icon: 'success',
+			duration: 1600
+		})
+		//写完首页这里弄跳转
+		//setTimeout(() => {
+			//uni.reLaunch({
+				//url: '/pages/index/homepage'
+			//})
+		//}, 800)
+	} catch (error) {
+	} finally {
+		loggingIn.value = false
+	}
 }
+
 function noop() {}
+
 </script>
 <style>
 page {

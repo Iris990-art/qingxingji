@@ -47,7 +47,8 @@ import { computed, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import AgreementBar from '@/components/AgreementBar.vue'
 import StarLoader from '@/components/StarLoader.vue'
-import { defaultPhone, getSavedPhone, maskPhone, showToast, simulateLogin } from '@/common/auth.js'
+import { defaultPhone, getSavedPhone, maskPhone, showToast, simulateLogin, getToken} from '@/common/auth.js'
+
 const phone = ref(getSavedPhone() || defaultPhone)
 const agreed = ref(false)
 const compact = ref(false)
@@ -55,6 +56,7 @@ const authTarget = ref('')
 const loading = ref(false)
 const maskedPhone = computed(() => maskPhone(phone.value))
 const authTitle = computed(() => (authTarget.value === 'wechat' ? '“晴星记”想要打开 “微信”' : '“晴星记”想要打开 “QQ”'))
+
 onLoad(() => {
 	try {
 		const info = uni.getSystemInfoSync()
@@ -63,38 +65,41 @@ onLoad(() => {
 		compact.value = false
 	}
 })
+
 onShow(() => {
 	const saved = getSavedPhone()
 	if (saved) phone.value = saved
 })
+
 function onEnter() {
-	if (loading.value) return
-	if (!agreed.value) {
-		showToast('请先阅读并同意相关协议')
-		return
-	}
-	uni.hideToast()
-	loading.value = true
-	simulateLogin(phone.value).then(() => {
-		loading.value = false
-		uni.showToast({
-			title: '登录成功',
-			icon: 'success',
-			duration: 1600
-		})
-	})
+  if (loading.value) return
+  if (!agreed.value) {
+    showToast('请先阅读并同意相关协议')
+    return
+  }
+  uni.hideToast()
+  loading.value = true
+  uni.navigateTo({
+    url: `/pages/login/design?phone=${encodeURIComponent(phone.value)}`
+  })
+  setTimeout(() => {
+    loading.value = false
+  }, 300)
 }
 function goOther() {
 	uni.navigateTo({
 		url: '/pages/login/design'
 	})
 }
+
 function openAuth(type) {
 	authTarget.value = type
 }
+
 function closeAuth() {
 	authTarget.value = ''
 }
+
 function onOpenAuth() {
 	const name = authTarget.value === 'wechat' ? '微信' : 'QQ'
 	authTarget.value = ''
@@ -104,7 +109,9 @@ function onOpenAuth() {
 		duration: 1600
 	})
 }
+
 function noop() {}
+
 </script>
 <style>
 page {
