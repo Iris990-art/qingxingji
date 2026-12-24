@@ -11,3 +11,6 @@ Vue3 + uni-app 的 App 前端，目前包含欢迎页、登录页、其他号码
 - static：Logo、图标、App 图标
 ## 更新
 修改后提交并推送。
+## 开源协议
+本项目使用 Apache License 2.0 开源，版权归晴星记项目组所有。使用时请保留 LICENSE、NOTICE 中的版权和署名声明。
+

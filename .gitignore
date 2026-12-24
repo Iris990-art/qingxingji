@@ -5,3 +5,10 @@ unpackage/res/*
 .DS_Store
 .hbuilderx/
 node_modules/
+.env
+.env.*
+*.p12
+*.mobileprovision
+*.keystore
+*.jks
+*.pem
